@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Falling Words Game</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      color: white;
+    }
+
+    /* Animated background */
+    body {
+      background: linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #141E30);
+      background-size: 400% 400%;
+      animation: gradientBG 10s ease infinite;
+    }
+    @keyframes gradientBG {
+      0% {background-position: 0% 50%;}
+      50% {background-position: 100% 50%;}
+      100% {background-position: 0% 50%;}
+    }
+
+    #game {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+    .word {
+      position: absolute;
+      font-size: 26px;
+      font-weight: bold;
+      text-shadow: 0 0 15px white;
+    }
+    #inputBox {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 12px;
+      font-size: 22px;
+      width: 320px;
+      text-align: center;
+      border-radius: 12px;
+      border: none;
+      outline: none;
+      background: #fff;
+      color: #333;
+    }
+    #score, #lives, #level {
+      position: absolute;
+      top: 10px;
+      font-size: 22px;
+      font-weight: bold;
+    }
+    #score { left: 10px; }
+    #lives { left: 150px; }
+    #level { left: 280px; }
+
+    #gameOver {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      font-size: 28px;
+      display: none;
+    }
+    #restartBtn {
+      margin-top: 20px;
+      padding: 12px 24px;
+      font-size: 20px;
+      border: none;
+      border-radius: 10px;
+      background: #0ff;
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 0 15px #0ff;
+    }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <div id="score">Score: 0</div>
+    <div id="lives">Lives: 3</div>
+    <div id="level">Level: 1</div>
+    <input type="text" id="inputBox" placeholder="Type here..." autofocus />
+    <div id="gameOver">
+      <div id="finalMsg">Game Over</div>
+      <button id="restartBtn">Restart</button>
+    </div>
+  </div>
+
+  <script>
+    const words = ["apple","banana","galaxy","dream","code","matrix","ocean","happy","magic","future","light","power","game","fire","star"];
+    const game = document.getElementById("game");
+    const inputBox = document.getElementById("inputBox");
+    const scoreEl = document.getElementById("score");
+    const livesEl = document.getElementById("lives");
+    const levelEl = document.getElementById("level");
+    const gameOverScreen = document.getElementById("gameOver");
+    const finalMsg = document.getElementById("finalMsg");
+    const restartBtn = document.getElementById("restartBtn");
+
+    let score = 0;
+    let lives = 3;
+    let level = 1;
+    let speed = 1.5;
+    let interval = 2000;
+    let gameInterval;
+
+    function randomColor() {
+      const colors = ["#0ff","#ff0","#f0f","#0f0","#f00","#0af","#fa0"];
+      return colors[Math.floor(Math.random()*colors.length)];
+    }
+
+    function createWord() {
+      const word = document.createElement("div");
+      word.classList.add("word");
+      word.innerText = words[Math.floor(Math.random() * words.length)];
+      word.style.left = Math.random() * (window.innerWidth - 120) + "px";
+      word.style.top = "0px";
+      word.style.color = randomColor();
+      game.appendChild(word);
+
+      let fall = setInterval(() => {
+        let top = parseInt(word.style.top);
+        if (top < window.innerHeight - 50) {
+          word.style.top = top + speed + "px";
+        } else {
+          clearInterval(fall);
+          if (game.contains(word)) {
+            game.removeChild(word);
+            lives--;
+            livesEl.innerText = "Lives: " + lives;
+            if (lives <= 0) endGame();
+          }
+        }
+      }, 20);
+    }
+
+    function startGame() {
+      score = 0;
+      lives = 3;
+      level = 1;
+      speed = 1.5;
+      interval = 2000;
+      scoreEl.innerText = "Score: " + score;
+      livesEl.innerText = "Lives: " + lives;
+      levelEl.innerText = "Level: " + level;
+      inputBox.value = "";
+      gameOverScreen.style.display = "none";
+
+      gameInterval = setInterval(createWord, interval);
+    }
+
+    function endGame() {
+      clearInterval(gameInterval);
+      document.querySelectorAll(".word").forEach(w => w.remove());
+      gameOverScreen.style.display = "flex";
+      finalMsg.innerText = `Game Over! 🎮 Final Score: ${score}`;
+    }
+
+    inputBox.addEventListener("keydown", function(e) {
+      if (e.key === "Enter") {
+        let typed = inputBox.value.trim();
+        let wordsOnScreen = document.querySelectorAll(".word");
+        let found = false;
+        wordsOnScreen.forEach(w => {
+          if (w.innerText === typed) {
+            score++;
+            scoreEl.innerText = "Score: " + score;
+            game.removeChild(w);
+            found = true;
+
+            if (score % 5 === 0) {
+              level++;
+              levelEl.innerText = "Level: " + level;
+              speed += 0.5;
+              if (interval > 800) {
+                clearInterval(gameInterval);
+                interval -= 200;
+                gameInterval = setInterval(createWord, interval);
+              }
+            }
+          }
+        });
+        inputBox.value = "";
+      }
+    });
+
+    restartBtn.addEventListener("click", startGame);
+
+    startGame();
+  </script>
+</body>
+</html>
